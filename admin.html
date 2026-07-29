@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRODELI Admin — Panneau de contrôle</title>
+<meta name="theme-color" content="#1a1612">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SS Admin">
+<link rel="manifest" href="admin-manifest.json">
+<link rel="apple-touch-icon" href="admin-icon-180.png">
+<script>
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./admin-sw.js').catch(()=>{});
+  }
+</script>
+<style>
+:root {
+  /* ── surfaces ── */
+  --bg: #1a1612;
+  --surface: #231f1a;
+  --surface2: #2a2420;
+  --surface3: #141108;
+  --border: rgba(255,255,255,.08);
+  --border-strong: rgba(255,255,255,.15);
+  /* ── text ── */
+  --text: #f0ebe4;
+  --text-secondary: #a89c8b;
+  --text-muted: #6f6557;
+  /* ── schools — blue ── */
+  --accent: #2f7bd6;
+  --accent-dark: #1a5faa;
+  --accent-soft: rgba(47,123,214,.14);
+  /* ── card orders — amber ── */
+  --orders: #f59e0b;
+  --orders-dark: #d97706;
+  --orders-soft: rgba(245,158,11,.14);
+  /* ── sites web — teal ── */
+  --sites: #14b8a6;
+  --sites-dark: #0d9488;
+  --sites-soft: rgba(20,184,166,.14);
+  /* ── announcements — violet ── */
+  --ann: #a78bfa;
+  --ann-dark: #8b5cf6;
+  --ann-soft: rgba(167,139,250,.14);
+  /* ── status ── */
+  --success: #1f9d6b;
+  --success-soft: rgba(31,157,107,.14);
+  --warning: #d98a2b;
+  --warning-soft: rgba(217,138,43,.14);
+  --danger: #dc2626;
+  --danger-soft: rgba(220,38,38,.14);
+  /* ── geometry ── */
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 4px 24px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,.55);
+  /* ── gradients ── */
+  --g-accent:  linear-gradient(135deg,#2f7bd6,#1a5faa);
+  --g-orders:  linear-gradient(135deg,#f59e0b,#d97706);
+  --g-sites:   linear-gradient(135deg,#14b8a6,#0d9488);
+  --g-ann:     linear-gradient(135deg,#a78bfa,#8b5cf6);
+  --g-success: linear-gradient(135deg,#1f9d6b,#166e51);
+  --g-danger:  linear-gradient(135deg,#dc2626,#b91c1c);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── SCREENS ── */
+.screen { display:none; }
+.screen.active { display:block; animation:fadeIn .3s ease; }
+
+/* ── SETUP / LOGIN ── */
+.auth-wrap {
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+}
+.auth-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:40px 36px; width:100%; max-width:440px; box-shadow:var(--shadow);
+  border-top: 3px solid var(--accent);
+}
+.auth-logo {
+  text-align:center; margin-bottom:28px;
+}
+.auth-logo .logo-icon {
+  width:56px; height:56px; background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  border-radius:14px; display:inline-flex; align-items:center; justify-content:center;
+  font-size:28px; margin-bottom:12px;
+}
+.auth-logo h1 { font-size:22px; font-weight:700; }
+.auth-logo p { color:var(--text-secondary); font-size:14px; margin-top:4px; }
+
+.form-group { margin-bottom:18px; }
+.form-label { display:block; font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:6px; }
+.form-input {
+  width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm);
+  color:var(--text); padding:11px 14px; font-size:14px; outline:none; transition:border .2s;
+}
+.form-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.form-input::placeholder { color:var(--text-muted); }
+
+.btn {
+  display:inline-flex; align-items:center; gap:6px; padding:10px 18px;
+  border-radius:var(--radius-sm); font-size:14px; font-weight:600; cursor:pointer;
+  border:none; transition:opacity .15s, transform .1s; text-decoration:none;
+}
+.btn:active { transform:scale(.97); }
+.btn-primary { background:var(--accent); color:#fff; }
+.btn-primary:hover { opacity:.9; }
+.btn-success { background:var(--success); color:#fff; }
+.btn-success:hover { opacity:.9; }
+.btn-warning { background:var(--warning); color:#fff; }
+.btn-warning:hover { opacity:.9; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-danger:hover { opacity:.9; }
+.btn-outline {
+  background:transparent; color:var(--text-secondary); border:1px solid var(--border);
+}
+.btn-outline:hover { background:var(--surface2); color:var(--text); }
+.btn-sm { padding:7px 12px; font-size:12px; }
+.btn-full { width:100%; justify-content:center; padding:13px; font-size:15px; }
+.btn-icon { padding:8px; border-radius:var(--radius-sm); }
+
+/* ── DASHBOARD LAYOUT ── */
+#screen-dashboard { display:none; flex-direction:column; min-height:100vh; }
+#screen-dashboard.active { display:flex; }
+
+.topbar {
+  background:linear-gradient(180deg,var(--surface2),var(--surface));
+  border-bottom:1px solid var(--border);
+  padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:100;
+}
+.topbar-brand { display:flex; align-items:center; gap:10px; }
+.topbar-brand .brand-icon {
+  width:34px; height:34px; background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px;
+}
+.topbar-brand h1 { font-size:15px; font-weight:700; }
+.topbar-brand span { color:var(--text-muted); font-size:12px; }
+.topbar-actions { display:flex; align-items:center; gap:8px; }
+
+.dashboard-body { flex:1; padding:24px; max-width:1200px; width:100%; margin:0 auto; }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px;
+}
+.stat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:18px 20px; position:relative; overflow:hidden;
+  transition:border-color .2s, box-shadow .2s;
+}
+.stat-card:hover { border-color:var(--border-strong); box-shadow:var(--shadow); }
+.stat-card::after {
+  content:""; position:absolute; top:0; left:0; right:0; height:3px;
+}
+.stat-card .stat-label { font-size:12px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.stat-card .stat-value { font-size:28px; font-weight:700; margin-top:6px; }
+.stat-card .stat-sub { font-size:12px; color:var(--text-secondary); margin-top:2px; }
+.stat-accent .stat-value { color:var(--accent); }
+.stat-accent::after { background:var(--g-accent); }
+.stat-success .stat-value { color:var(--success); }
+.stat-success::after { background:var(--g-success); }
+.stat-warning .stat-value { color:var(--warning); }
+.stat-warning::after { background:var(--g-orders); }
+.stat-danger .stat-value { color:var(--danger); }
+.stat-danger::after { background:var(--g-danger); }
+.stat-violet .stat-value { color:var(--ann); }
+.stat-violet::after { background:var(--g-ann); }
+
+/* ── TABS ── */
+.tab-bar {
+  display:flex; gap:4px; background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:4px; margin-bottom:20px; width:fit-content;
+}
+.tab-btn {
+  padding:8px 20px; border-radius:8px; font-size:14px; font-weight:600;
+  cursor:pointer; border:none; background:transparent; color:var(--text-secondary);
+  transition:all .2s;
+}
+.tab-btn.active { background:var(--accent); color:#fff; }
+.tab-btn:not(.active):hover { background:var(--surface2); color:var(--text); }
+#tab-ecoles-btn.active { background:var(--g-accent); }
+#tab-orders-btn.active { background:var(--g-orders); }
+#tab-ann-btn.active    { background:var(--g-ann); }
+
+.tab-panel { display:none; }
+.tab-panel.active { display:block; animation:fadeIn .2s ease; }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  display:flex; align-items:center; gap:10px; margin-bottom:16px; flex-wrap:wrap;
+}
+.toolbar-search {
+  flex:1; min-width:200px; background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-sm); color:var(--text); padding:9px 14px; font-size:14px;
+  outline:none; transition:border .2s;
+}
+.toolbar-search:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.toolbar-search::placeholder { color:var(--text-muted); }
+.filter-pills { display:flex; gap:6px; flex-wrap:wrap; }
+.filter-pill {
+  padding:6px 14px; border-radius:20px; font-size:12px; font-weight:600;
+  cursor:pointer; border:1.5px solid var(--border); background:transparent;
+  color:var(--text-secondary); transition:all .2s;
+}
+.filter-pill.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+.filter-pill:not(.active):hover { background:var(--surface2); color:var(--text); }
+
+/* ── SCHOOL CARDS ── */
+.schools-grid { display:flex; flex-direction:column; gap:10px; }
+.school-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px 20px; display:flex; align-items:center; gap:16px;
+  transition:border-color .2s;
+}
+.school-card.expiring-soon { border-color:var(--warning); }
+.school-avatar {
+  width:44px; height:44px; border-radius:12px; background:var(--g-accent);
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+  font-weight:700; color:#fff; flex-shrink:0; text-transform:uppercase;
+  box-shadow:0 2px 8px rgba(47,123,214,.3);
+}
+.school-info { flex:1; min-width:0; }
+.school-name { font-size:15px; font-weight:700; margin-bottom:3px; }
+.school-contact { font-size:13px; color:var(--text-secondary); }
+.school-meta { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:5px; }
+.school-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+
+/* ── PILLS ── */
+.pill {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.4px;
+}
+.pill-green  { background:rgba(31,157,107,.18); color:#4ade80; }
+.pill-orange { background:rgba(217,138,43,.18); color:#fbbf24; }
+.pill-red    { background:rgba(220,38,38,.18); color:#f87171; }
+.pill-blue   { background:rgba(47,123,214,.18); color:#60a5fa; }
+.pill-gray   { background:rgba(111,101,87,.18); color:#a89c8b; }
+.pill-teal   { background:var(--sites-soft); color:var(--sites); }
+.pill-violet { background:var(--ann-soft); color:var(--ann); }
+.pill-amber  { background:var(--orders-soft); color:var(--orders); }
+
+.expiry-badge {
+  font-size:11px; color:var(--warning); font-weight:600;
+  background:rgba(217,138,43,.12); padding:2px 8px; border-radius:20px;
+}
+
+/* ── ORDERS TABLE ── */
+.orders-table {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  overflow:hidden;
+}
+.orders-table table { width:100%; border-collapse:collapse; }
+.orders-table th {
+  padding:12px 16px; text-align:left; font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);
+  border-bottom:1px solid var(--border); background:var(--surface2);
+}
+.orders-table td {
+  padding:13px 16px; font-size:14px; border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+.orders-table tr:last-child td { border-bottom:none; }
+.orders-table tr:hover td { background:rgba(255,255,255,.02); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+  animation:fadeIn .2s ease;
+}
+.modal {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  width:100%; max-width:560px; max-height:90vh; overflow-y:auto; box-shadow:var(--shadow);
+  animation:fadeIn .25s ease;
+}
+.modal-header {
+  padding:20px 24px 16px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.modal-header h2 { font-size:17px; font-weight:700; }
+.modal-close {
+  width:32px; height:32px; border-radius:8px; border:none; background:var(--surface2);
+  color:var(--text-secondary); cursor:pointer; font-size:18px; display:flex;
+  align-items:center; justify-content:center; transition:background .2s;
+}
+.modal-close:hover { background:var(--border); color:var(--text); }
+.modal-body { padding:20px 24px; }
+.modal-footer {
+  padding:16px 24px 20px; border-top:1px solid var(--border);
+  display:flex; justify-content:flex-end; gap:8px;
+}
+
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.license-row { display:flex; gap:8px; align-items:flex-end; }
+.license-row .form-input { flex:1; }
+
+/* ── SETTINGS PANEL ── */
+.settings-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:999;
+  animation:fadeIn .2s ease;
+}
+.settings-panel {
+  position:fixed; top:0; right:0; bottom:0; width:320px;
+  background:var(--surface); border-left:1px solid var(--border); z-index:1000;
+  padding:24px; overflow-y:auto; animation:fadeIn .2s ease;
+}
+.settings-panel h2 { font-size:16px; font-weight:700; margin-bottom:20px; }
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  text-align:center; padding:60px 20px;
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+}
+.empty-state .empty-icon { font-size:40px; margin-bottom:12px; opacity:.5; }
+.empty-state p { color:var(--text-secondary); font-size:14px; }
+
+/* ── LOADING ── */
+.spinner {
+  width:20px; height:20px; border:2px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; display:inline-block;
+}
+.loading-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:2000;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ── COLOR SWATCH ── */
+.color-swatch {
+  display:inline-block; width:24px; height:24px; border-radius:6px;
+  border:1px solid rgba(255,255,255,.15); vertical-align:middle;
+}
+
+/* ── ANN TABLE ── */
+.ann-table {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  overflow:hidden;
+}
+.ann-table table { width:100%; border-collapse:collapse; }
+.ann-table th {
+  padding:12px 16px; text-align:left; font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);
+  border-bottom:1px solid var(--border); background:var(--surface2);
+}
+.ann-table td {
+  padding:13px 16px; font-size:14px; border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+.ann-table tr:last-child td { border-bottom:none; }
+.ann-table tr:hover td { background:rgba(255,255,255,.02); }
+
+/* ── SCHOOL CARD HOVER ── */
+.school-card {
+  transition:border-color .2s, box-shadow .2s, background .2s;
+}
+.school-card:hover {
+  background:rgba(255,255,255,.02);
+  border-color:var(--border-strong);
+}
+
+/* ── TOPBAR BRAND ICON GRADIENT ── */
+.topbar-brand .brand-icon {
+  background:var(--g-accent);
+}
+
+/* ── BTN-WARNING uses amber ── */
+.btn-warning { background:var(--orders); color:#1a0f00; }
+.btn-warning:hover { background:var(--orders-dark); }
+
+/* ── MODAL HEADER ACCENT LINES per type ── */
+#ann-modal .modal-header { border-bottom:2px solid var(--ann-soft); }
+#key-modal .modal-header { border-bottom:2px solid var(--orders-soft); }
+#school-modal .modal-header { border-bottom:2px solid var(--accent-soft); }
+
+/* ── EMPTY STATE ── */
+.empty-state { background:linear-gradient(180deg,var(--surface),var(--surface2)); }
+
+/* ── ANN TABLE ROW HOVER ── */
+.ann-table tr:hover td { background:var(--ann-soft); }
+
+/* ── ORDERS TABLE ROW HOVER ── */
+.orders-table tr:hover td { background:var(--orders-soft); }
+
+/* ── RESPONSIVE ── */
+@media (max-width:768px) {
+  .stats-bar { grid-template-columns:repeat(2,1fr); }
+  .dashboard-body { padding:16px; }
+  .topbar { padding:0 16px; }
+  .topbar-brand h1 { font-size:13px; }
+  .school-card { flex-wrap:wrap; }
+  .school-actions { width:100%; }
+  .form-row { grid-template-columns:1fr; }
+  .orders-table { overflow-x:auto; }
+  .orders-table table { min-width:520px; }
+}
+@media (max-width:480px) {
+  .stats-bar { grid-template-columns:1fr 1fr; gap:10px; }
+  .auth-card { padding:28px 20px; }
+  .tab-btn { padding:7px 14px; font-size:13px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════ SETUP SCREEN ══════════════════════════ -->
+<div id="screen-setup" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="admin-icon.png" alt="SchoolSafe Admin" style="width:64px;height:64px;border-radius:16px;margin-bottom:12px;display:block;margin-left:auto;margin-right:auto;">
+        <h1>PRODELI Admin</h1>
+        <p>Configuration initiale — première utilisation</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL Edge Function admin-api</label>
+        <input class="form-input" id="setup-url" type="url" placeholder="https://xxxx.supabase.co/functions/v1/admin-api">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Token Admin (ADMIN_TOKEN)</label>
+        <input class="form-input" id="setup-key" type="password" placeholder="Token secret configuré dans Supabase secrets">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mot de passe administrateur</label>
+        <input class="form-input" id="setup-pwd" type="password" placeholder="Choisissez un mot de passe fort">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Numéro WhatsApp (renouvellements)</label>
+        <input class="form-input" id="setup-wa" type="tel" placeholder="+243978444167">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="doSetup()">Enregistrer et continuer →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ LOGIN SCREEN ══════════════════════════ -->
+<div id="screen-login" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="admin-icon.png" alt="SchoolSafe Admin" style="width:64px;height:64px;border-radius:16px;margin-bottom:12px;display:block;margin-left:auto;margin-right:auto;">
+        <h1>SchoolSafe Admin</h1>
+        <p>Panneau de contrôle opérateur</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mot de passe administrateur</label>
+        <input class="form-input" id="login-pwd" type="password" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()">Se connecter</button>
+      <p style="text-align:center;margin-top:14px;font-size:12px;color:var(--text-muted);">
+        <a href="#" onclick="showSetup()" style="color:var(--accent);text-decoration:none;">Modifier la configuration</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ DASHBOARD SCREEN ══════════════════════════ -->
+<div id="screen-dashboard" class="screen">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <img src="admin-icon.png" alt="" style="width:34px;height:34px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+      <div>
+        <h1>SchoolSafe Admin</h1>
+        <span>Panneau de contrôle opérateur</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" id="admin-sync-btn" onclick="forceSyncAdmin()" title="Recharger toutes les données depuis Supabase">🔄 Sync</button>
+      <button class="btn btn-outline btn-sm btn-icon" onclick="openSettings()" title="Paramètres">⚙️</button>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()">Déconnexion</button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="dashboard-body">
+
+    <!-- Stats bar -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-card stat-accent">
+        <div class="stat-label">Total écoles</div>
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-sub">enregistrées</div>
+      </div>
+      <div class="stat-card stat-success">
+        <div class="stat-label">Actives</div>
+        <div class="stat-value" id="stat-active">—</div>
+        <div class="stat-sub">licences valides</div>
+      </div>
+      <div class="stat-card stat-warning">
+        <div class="stat-label">Suspendues</div>
+        <div class="stat-value" id="stat-suspended">—</div>
+        <div class="stat-sub">à régulariser</div>
+      </div>
+      <div class="stat-card stat-danger">
+        <div class="stat-label">Commandes</div>
+        <div class="stat-value" id="stat-orders">—</div>
+        <div class="stat-sub">en attente</div>
+      </div>
+      <div class="stat-card stat-violet">
+        <div class="stat-label">Actualités</div>
+        <div class="stat-value" id="stat-ann">—</div>
+        <div class="stat-sub">publiées</div>
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-ecoles-btn" onclick="switchTab('ecoles')">🏫 Écoles</button>
+      <button class="tab-btn" id="tab-orders-btn" onclick="switchTab('orders')">🖨️ Commandes cartes</button>
+      <button class="tab-btn" id="tab-ann-btn" onclick="switchTab('ann')">📢 Actualités</button>
+    </div>
+
+    <!-- Tab: Écoles -->
+    <div class="tab-panel active" id="tab-ecoles">
+      <div class="toolbar">
+        <input class="toolbar-search" id="school-search" type="text" placeholder="🔍  Rechercher une école…" oninput="renderSchools()">
+        <div class="filter-pills">
+          <button class="filter-pill active" data-sf="all" onclick="setSchoolFilter('all')">Tous</button>
+          <button class="filter-pill" data-sf="active" onclick="setSchoolFilter('active')">Actif</button>
+          <button class="filter-pill" data-sf="suspended" onclick="setSchoolFilter('suspended')">Suspendu</button>
+          <button class="filter-pill" data-sf="expired" onclick="setSchoolFilter('expired')">Expiré</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openSchoolModal()" style="margin-left:auto;">+ Nouvelle école</button>
+      </div>
+      <div class="schools-grid" id="schools-grid"></div>
+    </div>
+
+    <!-- Tab: Commandes -->
+    <div class="tab-panel" id="tab-orders">
+      <div class="toolbar">
+        <div class="filter-pills">
+          <button class="filter-pill active" data-of="all" onclick="setOrderFilter('all')">Tous</button>
+          <button class="filter-pill" data-of="pending" onclick="setOrderFilter('pending')">En attente</button>
+          <button class="filter-pill" data-of="printing" onclick="setOrderFilter('printing')">En impression</button>
+          <button class="filter-pill" data-of="delivered" onclick="setOrderFilter('delivered')">Livré</button>
+        </div>
+      </div>
+      <div class="orders-table" id="orders-wrap"></div>
+    </div>
+
+    <!-- Tab: Actualités -->
+    <div class="tab-panel" id="tab-ann">
+      <div class="toolbar">
+        <input class="toolbar-search" id="ann-search" type="text" placeholder="🔍  Rechercher…" oninput="renderAnnouncements()">
+        <div class="filter-pills">
+          <button class="filter-pill active" data-af="all" onclick="setAnnFilter('all')">Toutes</button>
+          <button class="filter-pill" data-af="published" onclick="setAnnFilter('published')">Publiées</button>
+          <button class="filter-pill" data-af="draft" onclick="setAnnFilter('draft')">Brouillons</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAnnModal()" style="margin-left:auto;">+ Nouvelle actualité</button>
+      </div>
+      <div class="ann-table" id="ann-wrap"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════ SCHOOL MODAL ══════════════════════════ -->
+<div id="school-modal" style="display:none;">
+  <div class="modal-overlay" onclick="if(event.target===this)closeSchoolModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="school-modal-title">Nouvelle école</h2>
+        <button class="modal-close" onclick="closeSchoolModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="sm-id">
+        <div class="form-group">
+          <label class="form-label">Nom de l'école *</label>
+          <input class="form-input" id="sm-name" type="text" placeholder="Ex : Complexe Scolaire Le Sage">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nom du contact</label>
+            <input class="form-input" id="sm-contact-name" type="text" placeholder="Directeur / Responsable">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Téléphone</label>
+            <input class="form-input" id="sm-contact-phone" type="tel" placeholder="+243…">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="sm-contact-email" type="email" placeholder="contact@ecole.cd">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Clé de licence</label>
+          <div class="license-row">
+            <input class="form-input" id="sm-license" type="text" placeholder="SS-2026-XXXX-XXXX" style="font-family:monospace;">
+            <button class="btn btn-outline btn-sm" onclick="sm_genKey()" title="Générer une clé aléatoire">🎲 Générer</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Statut</label>
+            <select class="form-input" id="sm-status">
+              <option value="active">Actif</option>
+              <option value="suspended">Suspendu</option>
+              <option value="expired">Expiré</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date d'expiration</label>
+            <input class="form-input" id="sm-expiry" type="date">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">URL Supabase de l'école</label>
+          <input class="form-input" id="sm-supa-url" type="url" placeholder="https://xxxx.supabase.co">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Clé Anon Supabase de l'école</label>
+          <input class="form-input" id="sm-supa-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." style="font-family:monospace;font-size:12px;">
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Clé anon/publique uniquement — jamais la clé service_role</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes internes</label>
+          <textarea class="form-input" id="sm-notes" rows="3" placeholder="Remarques, historique…" style="resize:vertical;"></textarea>
+        </div>
+        <div class="form-group" style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface2)">
+          <label class="form-label" style="font-weight:700;margin-bottom:10px">🔧 Fonctionnalités activées</label>
+          <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;padding:6px 0">
+            <input type="checkbox" id="sm-feat-cards" style="width:16px;height:16px;accent-color:#2f7bd6">
+            <span>🖨️ <strong>Génération de cartes élèves</strong> — l'école peut créer et télécharger ses propres cartes</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeSchoolModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveSchool()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ KEY MODAL ══════════════════════════ -->
+<div id="key-modal" style="display:none;">
+  <div class="modal-overlay" onclick="if(event.target===this)closeKeyModal()">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h2>🔑 Clé de licence</h2>
+        <button class="modal-close" onclick="closeKeyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="km-id">
+        <p id="km-school-name" style="font-weight:700;font-size:15px;margin-bottom:16px;color:var(--text);"></p>
+        <div class="form-group">
+          <label class="form-label">Clé actuelle</label>
+          <div style="font-family:monospace;font-size:14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text-secondary);margin-bottom:12px;" id="km-current-key"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nouvelle clé</label>
+          <div class="license-row">
+            <input class="form-input" id="km-new-key" type="text" placeholder="SS-2026-XXXX-XXXX" style="font-family:monospace;letter-spacing:1px;">
+            <button class="btn btn-outline btn-sm" onclick="km_genKey()" title="Générer">🎲</button>
+          </div>
+        </div>
+        <div id="km-wa-wrap" style="display:none;margin-top:16px;padding:14px;background:rgba(37,211,102,.08);border:1px solid rgba(37,211,102,.2);border-radius:12px;">
+          <p style="font-size:13px;color:#4ade80;font-weight:600;margin-bottom:10px;">✅ Clé enregistrée — communiquer à l'école :</p>
+          <p id="km-key-display" style="font-family:monospace;font-size:16px;font-weight:700;color:#fff;margin-bottom:10px;letter-spacing:1px;"></p>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="km_copyKey()" style="flex:1;justify-content:center;">📋 Copier</button>
+            <a id="km-wa-link" href="#" target="_blank" class="btn btn-success btn-sm" style="flex:1;justify-content:center;">📱 WhatsApp</a>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" id="km-footer">
+        <button class="btn btn-outline" onclick="closeKeyModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveNewKey()">💾 Enregistrer la clé</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ ORDER NOTES MODAL ══════════════════════════ -->
+<div id="order-modal" style="display:none;">
+  <div class="modal-overlay" onclick="if(event.target===this)closeOrderModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Notes de commande</h2>
+        <button class="modal-close" onclick="closeOrderModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="om-id">
+        <div class="form-group">
+          <label class="form-label">Notes / Informations</label>
+          <textarea class="form-input" id="om-notes" rows="4" placeholder="Détails de la commande…" style="resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeOrderModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveOrderNotes()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SETTINGS PANEL ══════════════════════════ -->
+<div id="settings-overlay" style="display:none;" onclick="closeSettings()"></div>
+<div id="settings-panel" style="display:none;" class="settings-panel">
+  <h2>⚙️ Paramètres</h2>
+  <div class="form-group">
+    <label class="form-label">URL Supabase (centrale)</label>
+    <input class="form-input" id="cfg-url" type="url">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Clé Anon Supabase</label>
+    <input class="form-input" id="cfg-key" type="text">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Mot de passe admin</label>
+    <input class="form-input" id="cfg-pwd" type="password" placeholder="(laisser vide = inchangé)">
+  </div>
+  <div class="form-group">
+    <label class="form-label">Numéro WhatsApp</label>
+    <input class="form-input" id="cfg-wa" type="tel">
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-primary btn-sm" onclick="saveSettings()" style="flex:1;justify-content:center;">Enregistrer</button>
+    <button class="btn btn-outline btn-sm" onclick="closeSettings()">Annuler</button>
+  </div>
+  <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Informations opérateur</p>
+    <p style="font-size:12px;color:var(--text-secondary);">WhatsApp : <strong id="display-wa"></strong></p>
+  </div>
+</div>
+
+<!-- ANN MODAL -->
+<div id="ann-modal" style="display:none;">
+  <div class="modal-overlay" onclick="if(event.target===this)closeAnnModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="ann-modal-title">Nouvelle actualité</h2>
+        <button class="modal-close" onclick="closeAnnModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="am-id">
+        <div class="form-group">
+          <label class="form-label">École *</label>
+          <select class="form-input" id="am-school"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Titre *</label>
+          <input class="form-input" id="am-title" type="text" placeholder="Ex : Rentrée scolaire 2026-2027">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contenu</label>
+          <textarea class="form-input" id="am-content" rows="4" placeholder="Détails de l'annonce…" style="resize:vertical;"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" id="am-date" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="am-published"> Publier immédiatement
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger btn-sm" id="am-delete-btn" style="margin-right:auto;display:none;" onclick="deleteAnnouncement()">🗑️ Supprimer</button>
+        <button class="btn btn-outline" onclick="closeAnnModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveAnnouncement()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════
+//  CONFIG & STATE
+// ════════════════════════════════════════
+let CFG = {};
+let DB_schools = [];
+let DB_orders  = [];
+let schoolFilter = 'all';
+let orderFilter  = 'all';
+let currentTab   = 'ecoles';
+let DB_announcements = [];
+let annFilter  = 'all';
+
+function loadConfig() {
+  try { CFG = JSON.parse(localStorage.getItem('_ss_admin_cfg') || '{}'); } catch(e) { CFG = {}; }
+}
+
+function saveConfig(url, key, pwd, wa) {
+  CFG = { adminApiUrl: url, adminToken: key, url, key, pwd, wa_phone: wa || '+243978444167' };
+  localStorage.setItem('_ss_admin_cfg', JSON.stringify(CFG));
+}
+
+// ════════════════════════════════════════
+//  API — via Edge Function admin-api (ADMIN_TOKEN, pas de clé anon exposée)
+// ════════════════════════════════════════
+async function callAdminApi(action, params) {
+  const apiUrl = (CFG.adminApiUrl || CFG.url || '').replace(/\/$/, '');
+  const token  = CFG.adminToken || CFG.key || '';
+  const r = await fetch(apiUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type':  'application/json',
+      'x-admin-token': token,
+    },
+    body: JSON.stringify({ action, ...params }),
+  });
+  if (!r.ok) {
+    const txt = await r.text();
+    throw new Error(txt || ('HTTP ' + r.status));
+  }
+  return r.json();
+}
+
+// Conservé pour admApiSchool (lecture Supabase école individuelle pour impression cartes)
+async function api(table, method, body, query) {
+  method = method || 'GET';
+  query  = query  || '';
+  const url = (CFG.url||'').replace(/\/$/, '') + '/rest/v1/' + table + (query ? '?' + query : '');
+  const headers = {
+    'apikey':        CFG.key || '',
+    'Authorization': 'Bearer ' + (CFG.key||''),
+    'Content-Type':  'application/json',
+    'Prefer':        'return=representation'
+  };
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    const txt = await r.text();
+    throw new Error(txt || ('HTTP ' + r.status));
+  }
+  if (r.status === 204) return null;
+  const ct = r.headers.get('content-type') || '';
+  if (ct.includes('json')) return r.json();
+  return null;
+}
+
+// ════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════
+function toast(msg, type) {
+  type = type || 'info';
+  const colors = { success: '#1f9d6b', error: '#dc2626', warning: '#d98a2b', info: '#2f7bd6' };
+  const t = document.createElement('div');
+  t.style.cssText = [
+    'position:fixed', 'bottom:24px', 'right:24px',
+    'background:' + (colors[type] || colors.info),
+    'color:#fff', 'padding:12px 20px', 'border-radius:12px',
+    'font-size:14px', 'font-weight:600', 'z-index:9999',
+    'animation:fadeIn .2s ease', 'box-shadow:0 4px 20px rgba(0,0,0,.4)',
+    'max-width:320px', 'word-break:break-word'
+  ].join(';');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => { if (t.parentNode) t.remove(); }, 3000);
+}
+
+// ════════════════════════════════════════
+//  LOADING
+// ════════════════════════════════════════
+let _loadEl = null;
+function showLoading() {
+  if (_loadEl) return;
+  _loadEl = document.createElement('div');
+  _loadEl.className = 'loading-overlay';
+  _loadEl.innerHTML = '<div class="spinner" style="width:36px;height:36px;border-width:3px;"></div>';
+  document.body.appendChild(_loadEl);
+}
+function hideLoading() {
+  if (_loadEl) { _loadEl.remove(); _loadEl = null; }
+}
+
+// ════════════════════════════════════════
+//  SCREENS
+// ════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-' + id);
+  if (el) el.classList.add('active');
+}
+
+function showSetup() {
+  showScreen('setup');
+}
+
+// ════════════════════════════════════════
+//  SETUP
+// ════════════════════════════════════════
+function doSetup() {
+  const url = document.getElementById('setup-url').value.trim();
+  const key = document.getElementById('setup-key').value.trim();
+  const pwd = document.getElementById('setup-pwd').value.trim();
+  const wa  = document.getElementById('setup-wa').value.trim() || '+243978444167';
+  if (!url || !key || !pwd) { toast('Veuillez remplir tous les champs obligatoires.', 'error'); return; }
+  saveConfig(url, key, pwd, wa);
+  toast('Configuration enregistrée !', 'success');
+  showScreen('login');
+  document.getElementById('login-pwd').focus();
+}
+
+// ════════════════════════════════════════
+//  LOGIN / LOGOUT
+// ════════════════════════════════════════
+function doLogin() {
+  const pwd = document.getElementById('login-pwd').value;
+  if (!pwd) { toast('Entrez votre mot de passe.', 'error'); return; }
+  if (pwd !== CFG.pwd) { toast('Mot de passe incorrect.', 'error'); return; }
+  sessionStorage.setItem('_ss_admin_auth', '1');
+  document.getElementById('login-pwd').value = '';
+  showDashboard();
+}
+
+function doLogout() {
+  sessionStorage.removeItem('_ss_admin_auth');
+  showScreen('login');
+  document.getElementById('login-pwd').value = '';
+  document.getElementById('login-pwd').focus();
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════
+async function showDashboard() {
+  showScreen('dashboard');
+  await Promise.all([loadSchools(), loadOrders(), loadAnnouncements()]);
+}
+
+async function forceSyncAdmin() {
+  const btn = document.getElementById('admin-sync-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '🔄 Sync…'; btn.style.opacity = '.7'; }
+  try {
+    await Promise.all([loadSchools(), loadOrders(), loadAnnouncements()]);
+    toast('✅ Données actualisées', 'success');
+  } catch(e) {
+    toast('Erreur lors de la synchronisation : ' + e.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 Sync'; btn.style.opacity = '1'; }
+  }
+}
+
+async function loadSchools() {
+  try {
+    showLoading();
+    const res = await callAdminApi('list_schools');
+    DB_schools = res.schools || [];
+    renderStats();
+    renderSchools();
+  } catch(e) {
+    toast('Erreur chargement écoles : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+async function loadOrders() {
+  try {
+    const res = await callAdminApi('list_orders');
+    DB_orders = res.orders || [];
+    renderOrders();
+    renderStats();
+  } catch(e) {
+    toast('Erreur chargement commandes : ' + e.message, 'error');
+  }
+}
+
+async function loadAnnouncements() {
+  try {
+    const res = await callAdminApi('list_anns');
+    DB_announcements = res.announcements || [];
+    renderAnnouncements();
+    renderStats();
+  } catch(e) {
+    console.warn('loadAnnouncements error:', e.message);
+    DB_announcements = [];
+  }
+}
+
+// ════════════════════════════════════════
+//  STATS
+// ════════════════════════════════════════
+function renderStats() {
+  const total     = DB_schools.length;
+  const active    = DB_schools.filter(s => s.status === 'active').length;
+  const suspended = DB_schools.filter(s => s.status === 'suspended').length;
+  const pending   = DB_orders.filter(o => o.status === 'pending').length;
+  document.getElementById('stat-total').textContent     = total;
+  document.getElementById('stat-active').textContent    = active;
+  document.getElementById('stat-suspended').textContent = suspended;
+  document.getElementById('stat-orders').textContent    = pending;
+  const annPub = DB_announcements.filter(a => a.published).length;
+  const elAnn  = document.getElementById('stat-ann');
+  if(elAnn) elAnn.textContent = annPub;
+}
+
+// ════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab + '-btn').classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// ════════════════════════════════════════
+//  SCHOOLS RENDERING
+// ════════════════════════════════════════
+function setSchoolFilter(f) {
+  schoolFilter = f;
+  document.querySelectorAll('[data-sf]').forEach(b => {
+    b.classList.toggle('active', b.dataset.sf === f);
+  });
+  renderSchools();
+}
+
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function statusPill(status) {
+  const map = {
+    active:    '<span class="pill pill-green">✓ Actif</span>',
+    suspended: '<span class="pill pill-orange">⏸ Suspendu</span>',
+    expired:   '<span class="pill pill-red">✕ Expiré</span>'
+  };
+  return map[status] || '<span class="pill pill-gray">' + esc(status) + '</span>';
+}
+
+function orderStatusPill(status) {
+  const map = {
+    pending:   '<span class="pill pill-orange">⏳ En attente</span>',
+    printing:  '<span class="pill pill-blue">🖨️ En impression</span>',
+    delivered: '<span class="pill pill-green">✅ Livré</span>'
+  };
+  return map[status] || '<span class="pill pill-gray">' + esc(status) + '</span>';
+}
+
+function isExpiringSoon(school) {
+  if (!school.expiry_date || school.status !== 'active') return false;
+  const exp  = new Date(school.expiry_date);
+  const now  = new Date();
+  const diff = (exp - now) / (1000 * 60 * 60 * 24);
+  return diff >= 0 && diff <= 30;
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('fr-FR', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function initials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+}
+
+function renderSchools() {
+  const q = (document.getElementById('school-search').value || '').toLowerCase();
+  let list = DB_schools;
+
+  if (schoolFilter !== 'all') list = list.filter(s => s.status === schoolFilter);
+  if (q) list = list.filter(s =>
+    (s.name || '').toLowerCase().includes(q) ||
+    (s.contact_name || '').toLowerCase().includes(q) ||
+    (s.contact_phone || '').toLowerCase().includes(q) ||
+    (s.license_key || '').toLowerCase().includes(q)
+  );
+
+  const grid = document.getElementById('schools-grid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🏫</div><p>Aucune école trouvée</p></div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(s => {
+    const expiring = isExpiringSoon(s);
+    const expBadge = expiring ? '<span class="expiry-badge">⚠️ Expire le ' + esc(fmtDate(s.expiry_date)) + '</span>' : '';
+    const expText  = s.expiry_date && !expiring ? '<span style="font-size:12px;color:var(--text-muted);">Exp. ' + esc(fmtDate(s.expiry_date)) + '</span>' : '';
+    return `
+      <div class="school-card${expiring ? ' expiring-soon' : ''}">
+        <div class="school-avatar">${esc(initials(s.name))}</div>
+        <div class="school-info">
+          <div class="school-name">${esc(s.name)}</div>
+          <div class="school-contact">${s.contact_name ? esc(s.contact_name) + (s.contact_phone ? ' · ' + esc(s.contact_phone) : '') : (s.contact_phone ? esc(s.contact_phone) : '—')}</div>
+          <div class="school-meta">
+            ${statusPill(s.status)}
+            ${expBadge}
+            ${expText}
+            ${s.license_key ? '<span style="font-size:11px;color:var(--text-muted);font-family:monospace;">' + esc(s.license_key) + '</span>' : ''}
+          </div>
+        </div>
+        <div class="school-actions">
+          ${s.status !== 'active' ? `<button class="btn btn-success btn-sm" onclick="setStatus('${s.id}','active')">✓ Activer</button>` : ''}
+          ${s.status === 'active' ? `<button class="btn btn-warning btn-sm" onclick="setStatus('${s.id}','suspended')">⏸ Suspendre</button>` : ''}
+          <button class="btn btn-outline btn-sm" onclick="openKeyModal('${s.id}')">🔑 Clé</button>
+          <button class="btn btn-outline btn-sm" onclick="openSchoolModal('${s.id}')">✏️ Modifier</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+//  SCHOOL STATUS
+// ════════════════════════════════════════
+async function setStatus(id, status) {
+  try {
+    showLoading();
+    await callAdminApi('toggle_school', { id, status });
+    const label = status === 'active' ? 'École activée' : status === 'suspended' ? 'École suspendue' : 'Statut mis à jour';
+    toast(label, status === 'active' ? 'success' : 'warning');
+    await loadSchools();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+// ════════════════════════════════════════
+//  SCHOOL MODAL
+// ════════════════════════════════════════
+function openSchoolModal(id) {
+  const modal = document.getElementById('school-modal');
+  if (id) {
+    const s = DB_schools.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('school-modal-title').textContent = 'Modifier l\'école';
+    document.getElementById('sm-id').value           = s.id;
+    document.getElementById('sm-name').value         = s.name || '';
+    document.getElementById('sm-contact-name').value = s.contact_name || '';
+    document.getElementById('sm-contact-phone').value= s.contact_phone || '';
+    document.getElementById('sm-contact-email').value= s.contact_email || '';
+    document.getElementById('sm-license').value      = s.license_key || '';
+    document.getElementById('sm-status').value       = s.status || 'active';
+    document.getElementById('sm-expiry').value       = s.expiry_date ? s.expiry_date.substring(0,10) : '';
+    document.getElementById('sm-supa-url').value      = s.supabase_url || '';
+    document.getElementById('sm-supa-key').value      = s.supabase_anon_key || '';
+    document.getElementById('sm-notes').value        = s.notes || '';
+    const feat = s.features || {};
+    document.getElementById('sm-feat-cards').checked = !!(feat.cards);
+  } else {
+    document.getElementById('school-modal-title').textContent = 'Nouvelle école';
+    document.getElementById('sm-id').value           = '';
+    document.getElementById('sm-name').value         = '';
+    document.getElementById('sm-contact-name').value = '';
+    document.getElementById('sm-contact-phone').value= '';
+    document.getElementById('sm-contact-email').value= '';
+    document.getElementById('sm-license').value      = genLicenseKey();
+    document.getElementById('sm-status').value       = 'active';
+    document.getElementById('sm-expiry').value       = '';
+    document.getElementById('sm-supa-url').value     = '';
+    document.getElementById('sm-supa-key').value     = '';
+    document.getElementById('sm-notes').value        = '';
+    document.getElementById('sm-feat-cards').checked = false;
+  }
+  modal.style.display = 'block';
+  setTimeout(() => document.getElementById('sm-name').focus(), 50);
+}
+
+function closeSchoolModal() {
+  document.getElementById('school-modal').style.display = 'none';
+}
+
+function sm_genKey() {
+  document.getElementById('sm-license').value = genLicenseKey();
+}
+
+async function saveSchool() {
+  const id      = document.getElementById('sm-id').value.trim();
+  const name    = document.getElementById('sm-name').value.trim();
+  const license = document.getElementById('sm-license').value.trim();
+  if (!name) { toast('Le nom de l\'école est obligatoire.', 'error'); return; }
+  if (!license) { toast('La clé de licence est obligatoire.', 'error'); return; }
+
+  const payload = {
+    name,
+    contact_name:  document.getElementById('sm-contact-name').value.trim() || null,
+    contact_phone: document.getElementById('sm-contact-phone').value.trim() || null,
+    contact_email: document.getElementById('sm-contact-email').value.trim() || null,
+    license_key:   license,
+    status:        document.getElementById('sm-status').value,
+    expiry_date:   document.getElementById('sm-expiry').value || null,
+    supabase_url:       document.getElementById('sm-supa-url').value.trim() || null,
+    supabase_anon_key:  document.getElementById('sm-supa-key').value.trim() || null,
+    notes:         document.getElementById('sm-notes').value.trim() || null,
+    features: {
+      cards: document.getElementById('sm-feat-cards').checked
+    }
+  };
+
+  try {
+    showLoading();
+    if (id) {
+      await callAdminApi('update_school', { id, ...payload });
+      toast('École mise à jour.', 'success');
+    } else {
+      const res = await callAdminApi('create_school', payload);
+      payload.license_key = res.license_key || payload.license_key;
+      toast('École ajoutée — Clé: ' + (res.license_key || ''), 'success');
+    }
+    closeSchoolModal();
+    await loadSchools();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+// ════════════════════════════════════════
+//  LICENSE KEY GENERATOR
+// ════════════════════════════════════════
+function genLicenseKey() {
+  const yr   = new Date().getFullYear();
+  const rand = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+  return 'SS-' + yr + '-' + rand() + '-' + rand();
+}
+
+// ════════════════════════════════════════
+//  ORDERS RENDERING
+// ════════════════════════════════════════
+function setOrderFilter(f) {
+  orderFilter = f;
+  document.querySelectorAll('[data-of]').forEach(b => {
+    b.classList.toggle('active', b.dataset.of === f);
+  });
+  renderOrders();
+}
+
+function renderOrders() {
+  let list = DB_orders;
+  if (orderFilter !== 'all') list = list.filter(o => o.status === orderFilter);
+
+  const wrap = document.getElementById('orders-wrap');
+  if (!list.length) {
+    wrap.innerHTML = '<div class="empty-state"><div class="empty-icon">🖨️</div><p>Aucune commande trouvée</p></div>';
+    return;
+  }
+
+  const rows = list.map(o => {
+    const actions = [];
+    if (o.status === 'pending') {
+      actions.push('<button class="btn btn-outline btn-sm" onclick="setOrderStatus(\'' + o.id + '\',\'printing\')">🖨️ En impression</button>');
+    }
+    if (o.status === 'printing') {
+      actions.push('<button class="btn btn-success btn-sm" onclick="setOrderStatus(\'' + o.id + '\',\'delivered\')">✅ Livré</button>');
+    }
+    if (o.status === 'pending' || o.status === 'printing') {
+      actions.push('<button class="btn btn-primary btn-sm" onclick="generateCardsForOrder(\'' + o.id + '\')">🎨 Générer</button>');
+    }
+    actions.push('<button class="btn btn-outline btn-sm" onclick="openOrderModal(\'' + o.id + '\')">📝 Notes</button>');
+    return `
+      <tr>
+        <td><strong>${esc(o.school_name)}</strong></td>
+        <td style="font-size:12px;color:#94a3b8">${(o.notes||'').match(/Classe: ([^|]+)/)?.[1]?.trim()||'—'}</td>
+        <td><strong style="font-size:16px;">${o.quantity || 0}</strong> <span style="color:var(--text-muted);font-size:12px;">cartes</span></td>
+        <td style="color:var(--text-secondary);font-size:13px;">${fmtDate(o.ordered_at)}</td>
+        <td>${orderStatusPill(o.status)}</td>
+        <td>${o.delivered_at ? '<span style="color:var(--text-muted);font-size:12px;">Livré ' + esc(fmtDate(o.delivered_at)) + '</span>' : ''}</td>
+        <td><div style="display:flex;gap:6px;flex-wrap:wrap;">${actions.join('')}</div></td>
+      </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>École</th>
+          <th>Classe</th>
+          <th>Quantité</th>
+          <th>Date commande</th>
+          <th>Statut</th>
+          <th>Livraison</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+async function setOrderStatus(id, status) {
+  try {
+    showLoading();
+    const payload = { status };
+    if (status === 'delivered') payload.delivered_at = new Date().toISOString();
+    await callAdminApi('update_order', { id, ...payload });
+    const msg = status === 'printing' ? 'Commande en impression.' : 'Commande marquée livrée.';
+    toast(msg, 'success');
+    await loadOrders();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+function openOrderModal(id) {
+  const o = DB_orders.find(x => x.id === id);
+  if (!o) return;
+  document.getElementById('om-id').value    = id;
+  document.getElementById('om-notes').value = o.notes || '';
+  document.getElementById('order-modal').style.display = 'block';
+  setTimeout(() => document.getElementById('om-notes').focus(), 50);
+}
+
+function closeOrderModal() {
+  document.getElementById('order-modal').style.display = 'none';
+}
+
+async function saveOrderNotes() {
+  const id    = document.getElementById('om-id').value;
+  const notes = document.getElementById('om-notes').value.trim() || null;
+  try {
+    showLoading();
+    await callAdminApi('add_order_note', { id, notes });
+    toast('Notes enregistrées.', 'success');
+    closeOrderModal();
+    await loadOrders();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+// ════════════════════════════════════════
+//  SETTINGS PANEL
+// ════════════════════════════════════════
+function openSettings() {
+  document.getElementById('cfg-url').value = CFG.url || '';
+  document.getElementById('cfg-key').value = CFG.key || '';
+  document.getElementById('cfg-pwd').value = '';
+  document.getElementById('cfg-wa').value  = CFG.wa_phone || '+243978444167';
+  document.getElementById('display-wa').textContent = CFG.wa_phone || '+243978444167';
+  document.getElementById('settings-overlay').style.display = 'block';
+  document.getElementById('settings-panel').style.display   = 'block';
+}
+
+function closeSettings() {
+  document.getElementById('settings-overlay').style.display = 'none';
+  document.getElementById('settings-panel').style.display   = 'none';
+}
+
+function saveSettings() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  const pwd = document.getElementById('cfg-pwd').value.trim();
+  const wa  = document.getElementById('cfg-wa').value.trim() || '+243978444167';
+  if (!url || !key) { toast('URL admin-api et token obligatoires.', 'error'); return; }
+  const newPwd = pwd || CFG.pwd;
+  saveConfig(url, key, newPwd, wa);
+  document.getElementById('display-wa').textContent = wa;
+  toast('Paramètres mis à jour.', 'success');
+  closeSettings();
+}
+
+// ════════════════════════════════════════
+//  KEY MODAL
+// ════════════════════════════════════════
+function openKeyModal(id) {
+  const s = DB_schools.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('km-id').value          = id;
+  document.getElementById('km-school-name').textContent = s.name || '';
+  document.getElementById('km-current-key').textContent = s.license_key || '(aucune)';
+  document.getElementById('km-new-key').value     = '';
+  document.getElementById('km-wa-wrap').style.display = 'none';
+  document.getElementById('km-footer').style.display  = '';
+  document.getElementById('key-modal').style.display  = 'block';
+  setTimeout(() => { km_genKey(); document.getElementById('km-new-key').select(); }, 50);
+}
+
+function closeKeyModal() {
+  document.getElementById('key-modal').style.display = 'none';
+}
+
+function km_genKey() {
+  document.getElementById('km-new-key').value = genLicenseKey();
+}
+
+async function saveNewKey() {
+  const id  = document.getElementById('km-id').value;
+  const key = (document.getElementById('km-new-key').value || '').trim();
+  if (!key) { toast('Entrez ou générez une clé.', 'error'); return; }
+  try {
+    showLoading();
+    const keyRes = await callAdminApi('rotate_license', { id });
+    key = keyRes.license_key || key;
+    document.getElementById('km-new-key').value = key;
+    const s = DB_schools.find(x => x.id === id);
+    if (s) s.license_key = key;
+    document.getElementById('km-current-key').textContent = key;
+    document.getElementById('km-key-display').textContent = key;
+    const schoolName = document.getElementById('km-school-name').textContent;
+    const waMsg = encodeURIComponent('Bonjour, voici votre nouvelle clé de licence SchoolSafe :\n\n*' + key + '*\n\nEntrez-la dans l\'application pour l\'activer.\n\n— SchoolSafe');
+    const waNum = (CFG.wa_phone || '').replace(/\D/g, '');
+    document.getElementById('km-wa-link').href = 'https://wa.me/?text=' + waMsg;
+    document.getElementById('km-wa-wrap').style.display = 'block';
+    document.getElementById('km-footer').style.display  = 'none';
+    toast('Clé mise à jour pour ' + schoolName, 'success');
+    renderSchools();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+function km_copyKey() {
+  const key = document.getElementById('km-key-display').textContent;
+  if (!key) return;
+  navigator.clipboard.writeText(key).then(() => toast('Clé copiée !', 'success')).catch(() => {
+    const el = document.createElement('textarea');
+    el.value = key; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); el.remove();
+    toast('Clé copiée !', 'success');
+  });
+}
+
+// ════════════════════════════════════════
+//  IMAGE COMPRESSION
+// ════════════════════════════════════════
+function compressImage(dataUrl, maxW, maxH, quality) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if (w > maxW || h > maxH) {
+        const r = Math.min(maxW/w, maxH/h);
+        w = Math.round(w*r); h = Math.round(h*r);
+      }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality || 0.82));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function _parseArr(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v;
+  if (typeof v === 'string') try { return JSON.parse(v); } catch(e) {}
+  return [];
+}
+
+// ════════════════════════════════════════
+//  ANNOUNCEMENTS
+// ════════════════════════════════════════
+function setAnnFilter(f) {
+  annFilter = f;
+  document.querySelectorAll('[data-af]').forEach(b => b.classList.toggle('active', b.dataset.af === f));
+  renderAnnouncements();
+}
+
+function renderAnnouncements() {
+  const q = (document.getElementById('ann-search')?.value || '').toLowerCase();
+  let list = DB_announcements;
+  if (annFilter === 'published') list = list.filter(a => a.published);
+  if (annFilter === 'draft')     list = list.filter(a => !a.published);
+  if (q) list = list.filter(a =>
+    (a.title || '').toLowerCase().includes(q) ||
+    (a.school_name || '').toLowerCase().includes(q)
+  );
+
+  const wrap = document.getElementById('ann-wrap');
+  if (!wrap) return;
+  if (!list.length) {
+    wrap.innerHTML = '<div class="empty-state"><div class="empty-icon">📢</div><p>Aucune actualité</p></div>';
+    return;
+  }
+
+  const rows = list.map(a => `
+    <tr>
+      <td><strong>${esc(a.school_name || '—')}</strong></td>
+      <td>${esc(a.title || '—')}</td>
+      <td style="color:var(--text-secondary);font-size:13px;">${fmtDate(a.date)}</td>
+      <td>${a.published ? '<span class="pill pill-green">✓ Publiée</span>' : '<span class="pill pill-gray">Brouillon</span>'}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="openAnnModal('${esc(a.id)}')">✏️</button></td>
+    </tr>`).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>École</th><th>Titre</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function openAnnModal(id) {
+  const sel = document.getElementById('am-school');
+  sel.innerHTML = DB_schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+
+  if (id) {
+    const a = DB_announcements.find(x => x.id === id);
+    if (!a) return;
+    document.getElementById('ann-modal-title').textContent = 'Modifier l\'actualité';
+    document.getElementById('am-id').value        = a.id;
+    sel.value                                      = a.school_id || '';
+    document.getElementById('am-title').value     = a.title || '';
+    document.getElementById('am-content').value   = a.content || '';
+    document.getElementById('am-date').value      = a.date ? a.date.substring(0,10) : '';
+    document.getElementById('am-published').checked = !!a.published;
+    document.getElementById('am-delete-btn').style.display = 'inline-flex';
+  } else {
+    document.getElementById('ann-modal-title').textContent = 'Nouvelle actualité';
+    document.getElementById('am-id').value        = '';
+    sel.value = DB_schools[0]?.id || '';
+    document.getElementById('am-title').value     = '';
+    document.getElementById('am-content').value   = '';
+    document.getElementById('am-date').value      = new Date().toISOString().substring(0,10);
+    document.getElementById('am-published').checked = false;
+    document.getElementById('am-delete-btn').style.display = 'none';
+  }
+  document.getElementById('ann-modal').style.display = 'block';
+}
+
+function closeAnnModal() {
+  document.getElementById('ann-modal').style.display = 'none';
+}
+
+async function saveAnnouncement() {
+  const id        = document.getElementById('am-id').value;
+  const schoolId  = document.getElementById('am-school').value;
+  const title     = document.getElementById('am-title').value.trim();
+  const school    = DB_schools.find(x => x.id === schoolId);
+  if (!title) { toast('Le titre est obligatoire.', 'error'); return; }
+
+  const payload = {
+    school_id:   schoolId,
+    license_key: school?.license_key || null,
+    school_name: school?.name || '',
+    title,
+    content:     document.getElementById('am-content').value.trim() || null,
+    date:        document.getElementById('am-date').value || new Date().toISOString().substring(0,10),
+    published:   document.getElementById('am-published').checked,
+  };
+
+  try {
+    showLoading();
+    payload.id = id || null;
+    await callAdminApi('save_ann', payload);
+    toast(id ? 'Actualité mise à jour.' : 'Actualité créée.', 'success');
+    closeAnnModal();
+    await loadAnnouncements();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+async function deleteAnnouncement() {
+  const id = document.getElementById('am-id').value;
+  if (!id) return;
+  if (!confirm('Supprimer cette actualité ?')) return;
+  try {
+    showLoading();
+    await callAdminApi('delete_ann', { id });
+    toast('Actualité supprimée.', 'success');
+    closeAnnModal();
+    await loadAnnouncements();
+  } catch(e) {
+    toast('Erreur : ' + e.message, 'error');
+  } finally { hideLoading(); }
+}
+
+// ════════════════════════════════════════
+//  KEYBOARD
+// ════════════════════════════════════════
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeSchoolModal();
+    closeKeyModal();
+    closeOrderModal();
+    closeAnnModal();
+    closeSettings();
+    if(typeof window.closeGenModal==='function') window.closeGenModal();
+  }
+});
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+(function init() {
+  loadConfig();
+
+  // First run — no config
+  if ((!CFG.adminApiUrl && !CFG.url) || (!CFG.adminToken && !CFG.key) || !CFG.pwd) {
+    showSetup();
+    return;
+  }
+
+  // Session check
+  if (sessionStorage.getItem('_ss_admin_auth') === '1') {
+    showDashboard();
+    return;
+  }
+
+  showScreen('login');
+  setTimeout(() => {
+    const lp = document.getElementById('login-pwd');
+    if (lp) lp.focus();
+  }, 100);
+})();
+
+// ════════════════════════════════════════
+//  CARD GENERATION ENGINE
+// ════════════════════════════════════════
+(function() {
+
+const ADM_W = 1016, ADM_H = 638;
+
+const admCardClasses = [
+  { label:"1. Petite Section",  short:"PS",  color:"#e83e8c", dark:"#9d174d", light:"#ffe4f1" },
+  { label:"2. Moyenne Section", short:"MS",  color:"#ff7a4d", dark:"#9a3412", light:"#ffedd5" },
+  { label:"3. Grande Section",  short:"GS",  color:"#eab308", dark:"#854d0e", light:"#fef9c3" },
+  { label:"4. CP1",  short:"CP1", color:"#1f9d6b", dark:"#15603f", light:"#dcfce7" },
+  { label:"5. CP2",  short:"CP2", color:"#2f7bd6", dark:"#243a6b", light:"#dbeafe" },
+  { label:"6. CE1",  short:"CE1", color:"#9b6fd4", dark:"#5e3a92", light:"#f0e9fa" },
+  { label:"7. CE2",  short:"CE2", color:"#0ea5a4", dark:"#134e4a", light:"#ccfbf1" },
+  { label:"8. CM1",  short:"CM1", color:"#ef5b5b", dark:"#991b1b", light:"#fee2e2" },
+  { label:"9. CM2",  short:"CM2", color:"#0b2e6d", dark:"#020617", light:"#dbeafe" },
+  { label:"10. 6ème",  short:"6e",  color:"#0369a1", dark:"#082f49", light:"#e0f2fe" },
+  { label:"11. 5ème",  short:"5e",  color:"#0891b2", dark:"#164e63", light:"#cffafe" },
+  { label:"12. 4ème",  short:"4e",  color:"#0d9488", dark:"#134e4a", light:"#ccfbf1" },
+  { label:"13. 3ème",  short:"3e",  color:"#059669", dark:"#064e3b", light:"#d1fae5" },
+  { label:"14. 2nde",  short:"2e",  color:"#7c3aed", dark:"#4c1d95", light:"#ede9fe" },
+  { label:"15. 1ère",  short:"1e",  color:"#9333ea", dark:"#581c87", light:"#f3e8ff" },
+  { label:"16. Terminale", short:"Ter", color:"#b91c1c", dark:"#450a0a", light:"#fee2e2" }
+];
+
+const admClassIdx = {
+  'Petite Section':0,'Moyenne Section':1,'Grande Section':2,
+  'CP1':3,'CP2':4,'CE1':5,'CE2':6,'CM1':7,'CM2':8,
+  '6ème':9,'5ème':10,'4ème':11,'3ème':12,'2nde':13,'1ère':14,'Terminale':15
+};
+
+let admSchoolImg = new Image();
+let admPhotoImg  = null;
+let _genCards    = [];
+
+function admRr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function admFillRound(ctx,x,y,w,h,r,fill){ctx.fillStyle=fill;admRr(ctx,x,y,w,h,r);ctx.fill();}
+function admStrokeRound(ctx,x,y,w,h,r,color,lw){ctx.strokeStyle=color;ctx.lineWidth=lw||2;admRr(ctx,x,y,w,h,r);ctx.stroke();}
+function admCover(ctx,img,x,y,w,h,r){if(!img||!img.width||!img.height)return;const s=Math.max(w/img.width,h/img.height);const nw=img.width*s,nh=img.height*s;ctx.save();if(r){admRr(ctx,x,y,w,h,r);ctx.clip();}ctx.drawImage(img,x+(w-nw)/2,y+(h-nh)/2,nw,nh);ctx.restore();}
+function admContain(ctx,img,x,y,w,h){if(!img||!img.width||!img.height)return;const s=Math.min(w/img.width,h/img.height);const nw=img.width*s,nh=img.height*s;ctx.drawImage(img,x+(w-nw)/2,y+(h-nh)/2,nw,nh);}
+function admTextFit(ctx,txt,x,y,maxW,size,weight,color,align){let fs=size||32;ctx.textAlign=align||"left";ctx.textBaseline="alphabetic";do{ctx.font=(weight||"900")+" "+fs+"px Arial";fs--;}while(ctx.measureText(txt).width>maxW&&fs>18);ctx.fillStyle=color||"#241f1a";ctx.fillText(txt,x,y);}
+function admLine(ctx,x1,y1,x2,y2,color,lw){ctx.strokeStyle=color;ctx.lineWidth=lw||2;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function admDrawFlag(ctx,x,y,w,h){ctx.fillStyle="#205fae";ctx.fillRect(x,y,w,h);ctx.fillStyle="#facc15";ctx.beginPath();ctx.moveTo(x+w*.20,y+h*.20);ctx.lineTo(x+w*.25,y+h*.39);ctx.lineTo(x+w*.45,y+h*.39);ctx.lineTo(x+w*.29,y+h*.50);ctx.lineTo(x+w*.35,y+h*.70);ctx.lineTo(x+w*.20,y+h*.58);ctx.lineTo(x+w*.05,y+h*.70);ctx.lineTo(x+w*.11,y+h*.50);ctx.lineTo(x-w*.05,y+h*.39);ctx.lineTo(x+w*.15,y+h*.39);ctx.closePath();ctx.fill();ctx.strokeStyle="#ef5b5b";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x+w*.30,y+h);ctx.lineTo(x+w,y);ctx.stroke();ctx.strokeStyle="#facc15";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+w*.24,y+h);ctx.lineTo(x+w*.94,y);ctx.stroke();}
+
+function admDrawQrVisual(ctx, payload, x, y, size, classColor) {
+  admFillRound(ctx,x,y,size,size,14,"white");
+  return new Promise(resolve => {
+    try {
+      if (typeof QRCode !== "undefined") {
+        const holder = document.createElement("div");
+        holder.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:"+size+"px;height:"+size+"px";
+        document.body.appendChild(holder);
+        new QRCode(holder, {text:String(payload),width:size,height:size,colorDark:"#241f1a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel?QRCode.CorrectLevel.H:2});
+        const qrCanvas=holder.querySelector("canvas"),qrImg=holder.querySelector("img");
+        const done=()=>{try{if(qrCanvas)ctx.drawImage(qrCanvas,x,y,size,size);else if(qrImg)ctx.drawImage(qrImg,x,y,size,size);}catch(_){}admStrokeRound(ctx,x,y,size,size,14,classColor,5);if(holder.parentNode)document.body.removeChild(holder);resolve();};
+        if(qrCanvas){setTimeout(done,0);return;}
+        if(qrImg){if(qrImg.complete&&qrImg.naturalWidth){done();return;}qrImg.onload=done;qrImg.onerror=done;return;}
+        if(holder.parentNode)document.body.removeChild(holder);
+      }
+    } catch(e) {}
+    admStrokeRound(ctx,x,y,size,size,14,classColor,5);
+    let seed=2166136261;
+    for(let i=0;i<payload.length;i++)seed=Math.imul(seed^payload.charCodeAt(i),16777619);
+    function rnd(){seed=Math.imul(seed+0x6D2B79F5,1);seed^=seed>>>15;return((seed>>>0)%1000)/1000;}
+    const n=31,csz=size/n;
+    function finder(cx,cy){ctx.fillStyle="#241f1a";ctx.fillRect(x+cx*csz,y+cy*csz,7*csz,7*csz);ctx.fillStyle="#fff";ctx.fillRect(x+(cx+1)*csz,y+(cy+1)*csz,5*csz,5*csz);ctx.fillStyle="#241f1a";ctx.fillRect(x+(cx+2)*csz,y+(cy+2)*csz,3*csz,3*csz);}
+    finder(2,2);finder(22,2);finder(2,22);
+    ctx.fillStyle="#241f1a";
+    for(let r=0;r<n;r++){for(let col=0;col<n;col++){const f1=col>=2&&col<9&&r>=2&&r<9,f2=col>=22&&col<29&&r>=2&&r<9,f3=col>=2&&col<9&&r>=22&&r<29;if(!f1&&!f2&&!f3&&rnd()>.56)ctx.fillRect(x+col*csz,y+r*csz,Math.ceil(csz),Math.ceil(csz));}}
+    resolve();
+  });
+}
+
+async function admDrawFront(ctx, d) {
+  const c = admCardClasses[d.classIdx||0];
+  ctx.clearRect(0,0,ADM_W,ADM_H);
+  const g=ctx.createLinearGradient(0,0,ADM_W,ADM_H);g.addColorStop(0,"#eaf7ff");g.addColorStop(.42,"#bde9ff");g.addColorStop(1,"#f8fbff");ctx.fillStyle=g;ctx.fillRect(0,0,ADM_W,ADM_H);
+  admFillRound(ctx,24,24,ADM_W-48,ADM_H-48,38,c.dark);admFillRound(ctx,44,44,ADM_W-88,ADM_H-88,30,"#e6f6ff");
+  const top=ctx.createLinearGradient(44,44,972,214);top.addColorStop(0,c.dark);top.addColorStop(.55,c.color);top.addColorStop(1,"#0b2e6d");admFillRound(ctx,44,44,928,178,28,top);
+  ctx.save();ctx.globalAlpha=.46;for(let i=0;i<6;i++){ctx.strokeStyle=i%2?"#ffffff":"#f2c79a";ctx.lineWidth=5-i*.35;ctx.beginPath();ctx.moveTo(50,210+i*12);ctx.bezierCurveTo(255,150+i*6,390,250+i*4,560,190+i*9);ctx.bezierCurveTo(740,125+i*7,820,185+i*5,970,150+i*10);ctx.stroke();}ctx.restore();
+  admFillRound(ctx,72,72,150,84,8,"rgba(255,255,255,.18)");admDrawFlag(ctx,82,82,130,64);
+  admFillRound(ctx,810,58,130,130,65,"rgba(255,255,255,.92)");admContain(ctx,admSchoolImg,822,70,106,106);
+  ctx.shadowColor="rgba(0,0,0,.25)";ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+  admTextFit(ctx,"REPUBLIQUE DEMOCRATIQUE DU CONGO",250,106,520,33,"950","#fff");
+  admTextFit(ctx,(d.schoolName||'').toUpperCase(),250,158,515,37,"950","#fff");
+  ctx.font="800 22px Arial";ctx.fillStyle="#eaf7ff";ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillText((d.schoolNameEn||'').toUpperCase(),252,195);
+  ctx.shadowColor="transparent";
+  admFillRound(ctx,360,238,296,56,24,c.color);ctx.font="950 29px Arial";ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("CARTE D'ELEVE",508,266);
+  admFillRound(ctx,72,260,210,278,18,"#ffffff");admStrokeRound(ctx,72,260,210,278,18,c.color,6);
+  if(admPhotoImg)admCover(ctx,admPhotoImg,86,276,182,210,16);
+  else{admFillRound(ctx,86,276,182,210,16,"#efe3d3");ctx.fillStyle="#a89c8b";ctx.beginPath();ctx.arc(177,350,48,0,Math.PI*2);ctx.fill();admFillRound(ctx,119,402,116,64,24,"#a89c8b");ctx.fillStyle="#fff";ctx.font="950 28px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("PHOTO",177,392);}
+  ctx.fillStyle="#0b63b8";ctx.font="950 24px Arial";ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillText("SchoolSafe",150,520);
+  const lx=330,vx=535;
+  const rows=[["NOM",(d.nom||'').toUpperCase()],["MATRICULE",(d.mat||'').toUpperCase()],["CLASSE",c.label],["DATE NAISS.",d.dob||''],["VALIDITE",d.validite||'']];
+  let y=334;rows.forEach(function(r,idx){ctx.fillStyle="#241f1a";ctx.font="900 28px Arial";ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillText(r[0]+" :",lx,y);admLine(ctx,lx,y+12,760,y+12,"rgba(14,116,144,.25)",2);admTextFit(ctx,r[1],idx===0?420:vx,y,idx===0?390:240,27,"900","#241f1a");y+=54;});
+  ctx.setLineDash([16,14]);admLine(ctx,330,560,760,560,c.color,4);ctx.setLineDash([]);
+  ctx.font="950 34px Arial";ctx.fillStyle="#241f1a";ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.fillText("ID:",330,608);
+  admTextFit(ctx,d.sid||'',405,608,350,34,"950","#241f1a");
+  admFillRound(ctx,792,298,156,190,18,"rgba(255,255,255,.88)");
+  await admDrawQrVisual(ctx,"schoolsafe://student/"+(d.sid||'')+"/"+(d.mat||''),806,315,128,c.color);
+  ctx.fillStyle=c.dark;ctx.font="950 15px Arial";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("SCAN GARDIEN",870,468);
+  admFillRound(ctx,44,562,928,32,0,c.color);
+  ctx.font="950 21px Arial";ctx.fillStyle="#fff";ctx.textAlign="center";
+  ctx.fillText(c.label.toUpperCase()+(d.motto?"  *  "+d.motto.toUpperCase():""),508,586);
+}
+
+async function admDrawBack(ctx, d) {
+  const c = admCardClasses[d.classIdx||0];
+  ctx.clearRect(0,0,ADM_W,ADM_H);
+  const g=ctx.createLinearGradient(0,0,ADM_W,ADM_H);g.addColorStop(0,"#f8fbff");g.addColorStop(.55,"#fdeeda");g.addColorStop(1,"#fff");ctx.fillStyle=g;ctx.fillRect(0,0,ADM_W,ADM_H);
+  admFillRound(ctx,24,24,ADM_W-48,ADM_H-48,38,c.dark);admFillRound(ctx,44,44,ADM_W-88,ADM_H-88,30,"#ffffff");
+  ctx.save();ctx.globalAlpha=.07;admContain(ctx,admSchoolImg,260,105,500,500);ctx.restore();
+  admFillRound(ctx,44,44,928,126,30,c.dark);admContain(ctx,admSchoolImg,72,64,86,86);
+  ctx.fillStyle="#fff";ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  ctx.font="950 34px Arial";ctx.fillText((d.schoolNameEn||d.schoolName||'SchoolSafe').toUpperCase(),180,96);
+  ctx.font="850 22px Arial";ctx.fillText("SchoolSafe",180,130);
+  ctx.font="700 17px Arial";ctx.fillText(d.motto||'',180,154);
+  ctx.font="950 17px Arial";ctx.textAlign="center";ctx.fillText("SchoolSafe",884,154);
+  admFillRound(ctx,76,220,520,280,24,"#fff5ea");admStrokeRound(ctx,76,220,520,280,24,"#dbeafe",3);
+  ctx.textAlign="left";ctx.fillStyle="#241f1a";ctx.font="950 27px Arial";ctx.fillText("Verification de sortie",104,268);
+  const brows=[["Eleve",d.nom||''],["Classe",c.label],["Parent / tuteur",d.parent||''],["Tel. parent",d.parentTel||''],["Enseignant(e)",d.teacher||'']];
+  let by=316;brows.forEach(function(row){ctx.fillStyle="#6f6557";ctx.font="900 17px Arial";ctx.fillText(row[0],104,by);admTextFit(ctx,row[1]||'',285,by,280,22,"900","#241f1a");by+=36;});
+  admFillRound(ctx,656,220,282,280,24,"#ffffff");admStrokeRound(ctx,656,220,282,280,24,c.color,5);
+  await admDrawQrVisual(ctx,"schoolsafe://verify/"+(d.sid||'')+"/"+(d.mat||''),708,250,178,c.color);
+  ctx.fillStyle="#241f1a";ctx.font="950 21px Arial";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("SCAN SORTIE",797,455);
+  ctx.fillStyle="#5c5346";ctx.font="800 15px Arial";ctx.fillText("photos + personnes autorisees",797,480);
+  admFillRound(ctx,76,526,862,66,22,c.color);
+  ctx.fillStyle="#fff";ctx.font="900 20px Arial";ctx.textAlign="center";
+  ctx.fillText("Direction : "+(d.schoolPhone||'')+"   *   Email : "+(d.schoolEmail||''),507,558);
+  ctx.font="800 16px Arial";
+  ctx.fillText("Cette carte est strictement personnelle et doit etre presentee au gardien.",507,582);
+}
+
+window.closeGenModal = function() {
+  document.getElementById('gen-modal').style.display='none';
+  _genCards=[];
+};
+
+function updateGenProgress(n, total, name) {
+  var bar=document.getElementById('gen-bar'),txt=document.getElementById('gen-status');
+  if(bar) bar.style.width=Math.round(n/total*100)+'%';
+  if(txt) txt.textContent=n+'/'+total+' -- '+(name||'');
+}
+
+function loadAdmSchoolLogo(src) {
+  admSchoolImg = new Image();
+  if(!src) return Promise.resolve();
+  admSchoolImg.crossOrigin = 'anonymous';
+  return new Promise(function(resolve) {
+    admSchoolImg.onload = resolve;
+    admSchoolImg.onerror = resolve;
+    admSchoolImg.src = src;
+    setTimeout(resolve, 4000);
+  });
+}
+
+function loadAdmPhoto(src) {
+  admPhotoImg = null;
+  if(!src) return Promise.resolve();
+  return new Promise(function(resolve) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function() { admPhotoImg = img; resolve(); };
+    img.onerror = resolve;
+    img.src = src;
+    setTimeout(resolve, 4000);
+  });
+}
+
+function admApiSchool(supaUrl, supaKey, table, query) {
+  var url = supaUrl.replace(/\/$/, '')+'/rest/v1/'+table+(query?'?'+query:'');
+  return fetch(url, {headers:{'apikey':supaKey,'Authorization':'Bearer '+supaKey}}).then(function(r) {
+    if(!r.ok) throw new Error('HTTP '+r.status+' ('+table+')');
+    return r.json();
+  });
+}
+
+window.generateCardsForOrder = async function(orderId) {
+  var order = DB_orders.find(function(o){return o.id===orderId;});
+  if (!order) { toast('Commande introuvable','error'); return; }
+
+  var licKey = ((order.notes||'').match(/Licence: ([^|]+)/)||[])[1];
+  if(licKey) licKey=licKey.trim();
+  var school = DB_schools.find(function(s){return (licKey&&s.license_key===licKey)||s.name===order.school_name;});
+
+  if (!school || !school.supabase_url || !school.supabase_anon_key) {
+    toast('Identifiants Supabase manquants pour cette ecole -- verifiez la fiche ecole','error');
+    return;
+  }
+
+  document.getElementById('gen-modal').style.display='flex';
+  document.getElementById('gen-download-btn').style.display = 'none';
+  document.getElementById('gen-bar').style.width = '0%';
+  document.getElementById('gen-status').textContent = 'Chargement des donnees ecole...';
+  _genCards = [];
+  window._redownloadGenPDF = null;
+
+  try {
+    var results = await Promise.all([
+      admApiSchool(school.supabase_url, school.supabase_anon_key, 'students', 'blocked=eq.false&select=id,name,mat,cid,pid,photo,dob,adresse,nom_papa,nom_maman'),
+      admApiSchool(school.supabase_url, school.supabase_anon_key, 'classes'),
+      admApiSchool(school.supabase_url, school.supabase_anon_key, 'users', 'select=id,name,role,phone'),
+      admApiSchool(school.supabase_url, school.supabase_anon_key, 'settings')
+    ]);
+    var students=results[0]||[], classes=results[1]||[], users=results[2]||[], settings=(results[3]||[])[0]||{};
+    var sc = settings.school||{};
+
+    var className = ((order.notes||'').match(/Classe: ([^|]+)/)||[])[1];
+    if(className) className=className.trim();
+    var targets = students;
+    if (className && className !== "Toute l'ecole") {
+      var cl2 = classes.find(function(c){return c.name===className;});
+      if (cl2) targets = students.filter(function(s){return s.cid===cl2.id;});
+    }
+    if (!targets.length) { toast('Aucun eleve trouve pour cette commande','error'); window.closeGenModal(); return; }
+
+    await loadAdmSchoolLogo(sc.logo||null);
+
+    var fc = document.getElementById('adm-front');
+    var bc = document.getElementById('adm-back');
+
+    for (var i = 0; i < targets.length; i++) {
+      var s = targets[i];
+      updateGenProgress(i+1, targets.length, s.name);
+      var cl = classes.find(function(c){return c.id===s.cid;});
+      var parent = users.find(function(u){return u.id===s.pid;});
+      var teacher = cl ? users.find(function(u){return u.id===cl.teacher_id;}) : null;
+      var cname = cl?cl.name:'';
+      var classIdx = admClassIdx[cname]!==undefined ? admClassIdx[cname] : 0;
+      var d = {
+        nom: s.name||'', mat: s.mat||'', sid: s.id||'',
+        dob: s.dob||'', validite: settings.year||'2025-2026',
+        adresse: s.adresse||sc.address||'Kinshasa / RDC',
+        parent: parent?parent.name:(s.nom_papa||s.nom_maman||''),
+        parentTel: parent?(parent.phone||''):'',
+        teacher: teacher?teacher.name:'',
+        classIdx: classIdx,
+        schoolName: sc.name||school.name||'',
+        schoolNameEn: sc.name_en||sc.sub||'',
+        schoolPhone: sc.phone||'',
+        schoolEmail: sc.email||'',
+        motto: sc.motto||''
+      };
+      await loadAdmPhoto(s.photo||null);
+      await admDrawFront(fc.getContext('2d'), d);
+      await admDrawBack(bc.getContext('2d'), d);
+      _genCards.push({name:s.name, front:fc.toDataURL('image/jpeg',0.88), back:bc.toDataURL('image/jpeg',0.88)});
+    }
+
+    var schoolN=(school.name||'Ecole').replace(/\s+/g,'_');
+    var classN=(className||'All').replace(/\s+/g,'_');
+    var fname='Cartes_'+schoolN+'_'+classN+'_'+new Date().toISOString().slice(0,10)+'.pdf';
+
+    document.getElementById('gen-status').textContent = 'Generation PDF...';
+    await _buildAndDownloadPDF(fname);
+
+    window._redownloadGenPDF = function(){ _buildAndDownloadPDF(fname); };
+    document.getElementById('gen-download-btn').style.display = 'inline-block';
+    document.getElementById('gen-status').textContent = _genCards.length+' cartes generees avec succes';
+    document.getElementById('gen-bar').style.width = '100%';
+
+    await api('card_orders','PATCH',{status:'printing'},'id=eq.'+orderId);
+    await loadOrders();
+    toast('PDF genere -- '+_genCards.length+' cartes','success');
+
+  } catch(e) {
+    console.error('[GEN]', e);
+    document.getElementById('gen-status').textContent = 'Erreur: '+e.message;
+    toast('Erreur generation: '+e.message,'error');
+  }
+};
+
+window._buildAndDownloadPDF = async function(fname) {
+  if(!_genCards.length){ toast('Aucune carte a telecharger','error'); return; }
+  var rows = _genCards.map(function(c){return '<div class="cr"><img src="'+c.front+'" class="ci"><img src="'+c.back+'" class="ci"></div>';}).join('');
+  var html = '<style>@page{margin:6mm;size:A4 portrait}body{margin:0}.cr{display:flex;gap:3mm;margin-bottom:3mm;page-break-inside:avoid}.ci{width:91mm;height:57mm;object-fit:contain;display:block}</style><div>'+rows+'</div>';
+  var LIB = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+  if(typeof html2pdf==='undefined'){
+    await new Promise(function(res,rej){var s=document.createElement('script');s.src=LIB;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+  }
+  var el=document.createElement('div');el.innerHTML=html;el.style.cssText='position:fixed;top:-9999px;left:-9999px;width:794px;background:#fff';
+  document.body.appendChild(el);
+  try{
+    await html2pdf().set({margin:[6,6,6,6],filename:fname||'Cartes.pdf',image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,useCORS:true,logging:false},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(el).save();
+  } finally {
+    if(document.body.contains(el)) document.body.removeChild(el);
+  }
+};
+
+})(); // end card engine
+
+</script>
+
+<!-- ── Card generation canvases (hidden) ── -->
+<canvas id="adm-front" width="1016" height="638" style="display:none;position:fixed;left:-9999px;top:-9999px"></canvas>
+<canvas id="adm-back"  width="1016" height="638" style="display:none;position:fixed;left:-9999px;top:-9999px"></canvas>
+
+<!-- ── Card generation modal ── -->
+<div id="gen-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9000;align-items:center;justify-content:center">
+  <div style="background:#1a1f2e;border-radius:20px;padding:32px;max-width:440px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+    <div style="font-size:40px;margin-bottom:16px">🎨</div>
+    <h3 style="margin:0 0 8px;font-size:20px;font-weight:800;color:#f8fafc">Génération des cartes</h3>
+    <div id="gen-status" style="color:#94a3b8;font-size:14px;margin-bottom:20px">Initialisation…</div>
+    <div style="background:#2d3748;border-radius:8px;height:8px;overflow:hidden;margin-bottom:24px">
+      <div id="gen-bar" style="height:100%;background:#2f7bd6;border-radius:8px;width:0%;transition:width .3s ease"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button id="gen-download-btn" class="btn btn-primary" onclick="window._redownloadGenPDF&&window._redownloadGenPDF()" style="display:none">📥 Retélécharger le PDF</button>
+      <button class="btn btn-outline" onclick="closeGenModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
