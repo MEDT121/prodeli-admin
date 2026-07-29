@@ -6,20 +6,68 @@
 // Sécurité : header x-admin-token requis sur toutes les requêtes.
 //   supabase secrets set ADMIN_TOKEN=<random-256-bit-hex>
 //
+// Provisioning automatique d'école (create_school_auto / check_school_provisioning) :
+// appelle la Management API Supabase (https://api.supabase.com) pour créer un
+// projet Supabase dédié par école, y lance le schéma (school-setup-sql.ts),
+// puis enregistre supabase_url/supabase_anon_key dans `schools`. Secrets requis
+// (jamais dans le HTML) :
+//   supabase secrets set SUPABASE_MANAGEMENT_TOKEN=<PAT — supabase.com/dashboard/account/tokens>
+//   supabase secrets set SUPABASE_ORG_ID=<organisation PRODELI — supabase.com/dashboard/org/_/general>
+//   supabase secrets set SCHOOL_PROJECT_REGION=<optionnel, défaut eu-west-3>
+// La SUPABASE_MANAGEMENT_TOKEN et la service_role key de chaque projet école ne
+// quittent jamais cette Edge Function (jamais renvoyées au client).
+//
 // Déploiement :
 //   supabase functions deploy admin-api
 //
 // Actions POST :
-//   schools  → list_schools | create_school | update_school | toggle_school | delete_school | rotate_license
+//   schools  → list_schools | create_school | create_school_auto | check_school_provisioning
+//              | update_school | toggle_school | delete_school | rotate_license
 //   orders   → list_orders  | update_order  | add_order_note
 //   anns     → list_anns    | save_ann      | delete_ann
 //   misc     → stats        | get_school_data  (pour impression cartes)
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { SCHOOL_SETUP_SQL } from './school-setup-sql.ts';
 
 const SUPABASE_URL     = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ADMIN_TOKEN      = Deno.env.get('ADMIN_TOKEN') || '';
+
+const MGMT_TOKEN = Deno.env.get('SUPABASE_MANAGEMENT_TOKEN') || '';
+const ORG_ID     = Deno.env.get('SUPABASE_ORG_ID') || '';
+const REGION     = Deno.env.get('SCHOOL_PROJECT_REGION') || 'eu-west-3';
+const MGMT_API   = 'https://api.supabase.com/v1';
+
+async function mgmtFetch(path: string, init: RequestInit = {}) {
+  const r = await fetch(`${MGMT_API}${path}`, {
+    ...init,
+    headers: {
+      'Authorization': `Bearer ${MGMT_TOKEN}`,
+      'Content-Type': 'application/json',
+      ...(init.headers || {}),
+    },
+  });
+  const text = await r.text();
+  let json: any = null;
+  try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  return { ok: r.ok, status: r.status, json, text };
+}
+
+function genProjectSlug(name: string, id: string): string {
+  const base = (name || 'ecole').toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+  return `schoolsafe-${base || 'ecole'}-${id.slice(0, 8)}`;
+}
+
+function genDbPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const ab = crypto.getRandomValues(new Uint8Array(32));
+  let s = '';
+  for (const b of ab) s += chars[b % chars.length];
+  return s;
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -95,6 +143,123 @@ Deno.serve(async (req) => {
     const { data, error } = await sb.from('schools').insert(payload).select().single();
     if (error) return err(error.message, 500);
     return ok({ school: data, license_key });
+  }
+
+  // ─── PROVISIONING AUTOMATIQUE (Management API Supabase) ────────────
+  // 1 école = 1 projet Supabase dédié. create_school_auto lance la création
+  // du projet (asynchrone côté Supabase, plusieurs minutes) ; le client
+  // (admin.html) doit ensuite appeler check_school_provisioning en polling
+  // jusqu'à { done: true } — ça évite un timeout de l'Edge Function en
+  // attendant que le projet soit prêt.
+  if (action === 'create_school_auto') {
+    if (!MGMT_TOKEN || !ORG_ID) {
+      return err('SUPABASE_MANAGEMENT_TOKEN et/ou SUPABASE_ORG_ID non configurés côté Edge Function (supabase secrets set ...)', 500);
+    }
+    const name = (body.name as string || '').trim();
+    if (!name) return err('name requis');
+
+    const id = crypto.randomUUID();
+    const license_key = genLicenseKey();
+    const projectName = genProjectSlug(name, id);
+
+    const created = await mgmtFetch('/projects', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: projectName,
+        organization_id: ORG_ID,
+        plan: body.infra_plan || 'free',
+        region: body.region || REGION,
+        db_pass: genDbPassword(),
+      }),
+    });
+    if (!created.ok) {
+      return err('Échec création du projet Supabase : ' + (created.json?.message || created.text), 502);
+    }
+    const ref = created.json?.id || created.json?.ref;
+    if (!ref) return err('Réponse Management API inattendue (pas de ref de projet)', 502);
+
+    const payload = {
+      id,
+      name,
+      contact_name:    body.contact_name || null,
+      contact_phone:   body.contact_phone || null,
+      contact_email:   body.contact_email || null,
+      supabase_url:       null,
+      supabase_anon_key:  null,
+      supabase_project_ref: ref,
+      provisioning_status:  'creating',
+      provisioning_error:   null,
+      status:          body.status || 'active',
+      plan:            body.plan || 'free',
+      license_key,
+      expiry_date:     body.expiry_date || null,
+      notes:           body.notes || null,
+      features:        body.features || { cards: true },
+      created_at:      new Date().toISOString(),
+    };
+    const { data, error } = await sb.from('schools').insert(payload).select().single();
+    if (error) return err(error.message, 500);
+    return ok({ school: data, license_key, project_ref: ref, provisioning_status: 'creating' });
+  }
+
+  if (action === 'check_school_provisioning') {
+    if (!MGMT_TOKEN) return err('SUPABASE_MANAGEMENT_TOKEN non configuré côté Edge Function', 500);
+    const id = body.id as string;
+    if (!id) return err('id requis');
+
+    const { data: school, error: schoolErr } = await sb.from('schools').select('*').eq('id', id).single();
+    if (schoolErr || !school) return err('École introuvable', 404);
+
+    if (school.provisioning_status === 'ready') {
+      return ok({ done: true, status: 'ready', school });
+    }
+    const ref = school.supabase_project_ref;
+    if (!ref) return err('Aucun provisioning en cours pour cette école', 400);
+
+    const proj = await mgmtFetch(`/projects/${ref}`);
+    if (!proj.ok) {
+      if (proj.status === 401 || proj.status === 403) {
+        const msg = 'SUPABASE_MANAGEMENT_TOKEN invalide ou sans accès à ce projet (' + proj.status + ')';
+        await sb.from('schools').update({ provisioning_status: 'error', provisioning_error: msg }).eq('id', id);
+        return ok({ done: false, status: 'error', error: msg });
+      }
+      return ok({ done: false, status: 'creating', detail: 'projet en attente (Management API: ' + proj.status + ')' });
+    }
+    if (proj.json?.status !== 'ACTIVE_HEALTHY') {
+      return ok({ done: false, status: 'creating', project_status: proj.json?.status });
+    }
+
+    // Projet prêt côté infra — lancer le schéma SQL une seule fois.
+    const sqlRun = await mgmtFetch(`/projects/${ref}/database/query`, {
+      method: 'POST',
+      body: JSON.stringify({ query: SCHOOL_SETUP_SQL }),
+    });
+    if (!sqlRun.ok) {
+      const msg = sqlRun.json?.message || sqlRun.text || 'erreur inconnue';
+      await sb.from('schools').update({ provisioning_status: 'error', provisioning_error: msg }).eq('id', id);
+      return ok({ done: false, status: 'error', error: msg });
+    }
+
+    const keys = await mgmtFetch(`/projects/${ref}/api-keys`);
+    const anonKey = Array.isArray(keys.json)
+      ? (keys.json.find((k: any) => k.name === 'anon' && k.type === 'legacy') || keys.json.find((k: any) => k.name === 'anon'))?.api_key
+      : null;
+    if (!keys.ok || !anonKey) {
+      const msg = 'Schéma appliqué mais récupération de la clé anon impossible : ' + (keys.json?.message || keys.text);
+      await sb.from('schools').update({ provisioning_status: 'error', provisioning_error: msg }).eq('id', id);
+      return ok({ done: false, status: 'error', error: msg });
+    }
+
+    const supabase_url = `https://${ref}.supabase.co`;
+    const { data: updated, error: updErr } = await sb.from('schools').update({
+      supabase_url,
+      supabase_anon_key: anonKey,
+      provisioning_status: 'ready',
+      provisioning_error: null,
+    }).eq('id', id).select().single();
+    if (updErr) return err(updErr.message, 500);
+
+    return ok({ done: true, status: 'ready', school: updated });
   }
 
   if (action === 'update_school') {

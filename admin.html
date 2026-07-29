@@ -612,6 +612,16 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
             <input class="form-input" id="sm-expiry" type="date">
           </div>
         </div>
+        <div class="form-group" id="sm-auto-provision-wrap">
+          <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="sm-auto-provision" onchange="sm_toggleAutoProvision()">
+            🚀 Provisionner automatiquement (créer le projet Supabase de l'école)
+          </label>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">
+            Crée le projet Supabase dédié via la Management API, applique le schéma SchoolSafe, puis remplit l'URL/clé ci-dessous automatiquement (quelques minutes). Nécessite SUPABASE_MANAGEMENT_TOKEN + SUPABASE_ORG_ID configurés côté Edge Function admin-api.
+          </div>
+        </div>
+        <div class="form-group" id="sm-provision-status" style="display:none;font-size:13px;font-weight:600;"></div>
         <div class="form-group">
           <label class="form-label">URL Supabase de l'école</label>
           <input class="form-input" id="sm-supa-url" type="url" placeholder="https://xxxx.supabase.co">
@@ -1084,6 +1094,11 @@ function renderSchools() {
     const expiring = isExpiringSoon(s);
     const expBadge = expiring ? '<span class="expiry-badge">⚠️ Expire le ' + esc(fmtDate(s.expiry_date)) + '</span>' : '';
     const expText  = s.expiry_date && !expiring ? '<span style="font-size:12px;color:var(--text-muted);">Exp. ' + esc(fmtDate(s.expiry_date)) + '</span>' : '';
+    const provBadge = s.provisioning_status === 'creating'
+      ? '<span class="expiry-badge" style="background:#e0e7ff;color:#3730a3;">⏳ Provisioning en cours…</span>'
+      : s.provisioning_status === 'error'
+        ? '<span class="expiry-badge" style="background:#fee2e2;color:#991b1b;" title="' + esc(s.provisioning_error || '') + '">❌ Erreur provisioning</span>'
+        : '';
     return `
       <div class="school-card${expiring ? ' expiring-soon' : ''}">
         <div class="school-avatar">${esc(initials(s.name))}</div>
@@ -1092,6 +1107,7 @@ function renderSchools() {
           <div class="school-contact">${s.contact_name ? esc(s.contact_name) + (s.contact_phone ? ' · ' + esc(s.contact_phone) : '') : (s.contact_phone ? esc(s.contact_phone) : '—')}</div>
           <div class="school-meta">
             ${statusPill(s.status)}
+            ${provBadge}
             ${expBadge}
             ${expText}
             ${s.license_key ? '<span style="font-size:11px;color:var(--text-muted);font-family:monospace;">' + esc(s.license_key) + '</span>' : ''}
@@ -1144,6 +1160,7 @@ function openSchoolModal(id) {
     document.getElementById('sm-notes').value        = s.notes || '';
     const feat = s.features || {};
     document.getElementById('sm-feat-cards').checked = !!(feat.cards);
+    document.getElementById('sm-auto-provision-wrap').style.display = 'none';
   } else {
     document.getElementById('school-modal-title').textContent = 'Nouvelle école';
     document.getElementById('sm-id').value           = '';
@@ -1158,9 +1175,51 @@ function openSchoolModal(id) {
     document.getElementById('sm-supa-key').value     = '';
     document.getElementById('sm-notes').value        = '';
     document.getElementById('sm-feat-cards').checked = false;
+    document.getElementById('sm-auto-provision-wrap').style.display = 'block';
+    document.getElementById('sm-auto-provision').checked = false;
+    sm_toggleAutoProvision();
   }
+  document.getElementById('sm-provision-status').style.display = 'none';
   modal.style.display = 'block';
   setTimeout(() => document.getElementById('sm-name').focus(), 50);
+}
+
+function sm_toggleAutoProvision() {
+  const auto = document.getElementById('sm-auto-provision').checked;
+  const urlField = document.getElementById('sm-supa-url');
+  const keyField = document.getElementById('sm-supa-key');
+  urlField.disabled = auto;
+  keyField.disabled = auto;
+  urlField.parentElement.style.opacity = auto ? '0.5' : '1';
+  keyField.parentElement.style.opacity = auto ? '0.5' : '1';
+  if (auto) { urlField.value = ''; keyField.value = ''; }
+}
+
+async function sm_pollProvisioning(schoolId, attempt) {
+  attempt = attempt || 0;
+  const statusEl = document.getElementById('sm-provision-status');
+  if (!statusEl) return;
+  if (attempt > 90) {
+    statusEl.textContent = '⚠️ Provisioning trop long — vérifiez plus tard dans la liste des écoles (statut visible sur la fiche école).';
+    return;
+  }
+  try {
+    const res = await callAdminApi('check_school_provisioning', { id: schoolId });
+    if (res.done && res.status === 'ready') {
+      statusEl.textContent = '✅ Projet Supabase prêt — école active.';
+      await loadSchools();
+      return;
+    }
+    if (res.status === 'error') {
+      statusEl.textContent = '❌ Erreur de provisioning : ' + (res.error || 'inconnue');
+      return;
+    }
+    statusEl.textContent = '⏳ Création du projet Supabase en cours... (tentative ' + (attempt + 1) + ')';
+    setTimeout(() => sm_pollProvisioning(schoolId, attempt + 1), 5000);
+  } catch (e) {
+    statusEl.textContent = '⚠️ ' + e.message + ' — nouvelle tentative...';
+    setTimeout(() => sm_pollProvisioning(schoolId, attempt + 1), 8000);
+  }
 }
 
 function closeSchoolModal() {
@@ -1175,8 +1234,9 @@ async function saveSchool() {
   const id      = document.getElementById('sm-id').value.trim();
   const name    = document.getElementById('sm-name').value.trim();
   const license = document.getElementById('sm-license').value.trim();
+  const autoProvision = !id && document.getElementById('sm-auto-provision').checked;
   if (!name) { toast('Le nom de l\'école est obligatoire.', 'error'); return; }
-  if (!license) { toast('La clé de licence est obligatoire.', 'error'); return; }
+  if (!autoProvision && !license) { toast('La clé de licence est obligatoire.', 'error'); return; }
 
   const payload = {
     name,
@@ -1186,8 +1246,8 @@ async function saveSchool() {
     license_key:   license,
     status:        document.getElementById('sm-status').value,
     expiry_date:   document.getElementById('sm-expiry').value || null,
-    supabase_url:       document.getElementById('sm-supa-url').value.trim() || null,
-    supabase_anon_key:  document.getElementById('sm-supa-key').value.trim() || null,
+    supabase_url:       autoProvision ? null : (document.getElementById('sm-supa-url').value.trim() || null),
+    supabase_anon_key:  autoProvision ? null : (document.getElementById('sm-supa-key').value.trim() || null),
     notes:         document.getElementById('sm-notes').value.trim() || null,
     features: {
       cards: document.getElementById('sm-feat-cards').checked
@@ -1199,13 +1259,24 @@ async function saveSchool() {
     if (id) {
       await callAdminApi('update_school', { id, ...payload });
       toast('École mise à jour.', 'success');
+      closeSchoolModal();
+      await loadSchools();
+    } else if (autoProvision) {
+      const res = await callAdminApi('create_school_auto', payload);
+      toast('Provisioning démarré — création du projet Supabase en cours...', 'success');
+      const statusEl = document.getElementById('sm-provision-status');
+      statusEl.style.display = 'block';
+      statusEl.textContent = '⏳ Création du projet Supabase en cours...';
+      await loadSchools();
+      sm_pollProvisioning(res.school.id, 0);
+      // Modal laissé ouvert pour suivre le statut — l'opérateur le ferme une fois "✅ prêt".
     } else {
       const res = await callAdminApi('create_school', payload);
       payload.license_key = res.license_key || payload.license_key;
       toast('École ajoutée — Clé: ' + (res.license_key || ''), 'success');
+      closeSchoolModal();
+      await loadSchools();
     }
-    closeSchoolModal();
-    await loadSchools();
   } catch(e) {
     toast('Erreur : ' + e.message, 'error');
   } finally { hideLoading(); }
